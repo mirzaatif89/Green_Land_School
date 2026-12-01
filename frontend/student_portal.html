@@ -3608,7 +3608,7 @@
                         ${group.items.map((item) => `
                             <div class="portal-diary-subject">
                                 <strong>${escapeHtml(item.title || 'Subject')}</strong>
-                                <p>${escapeHtml(item.details || '-')}</p>
+                                ${item.details ? `<p>${escapeHtml(item.details)}</p>` : ''}
                                 ${item.file?.dataUrl ? `<img src="${escapeHtml(item.file.dataUrl)}" alt="Diary picture" style="display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin-top:10px">` : ''}
                             </div>
                         `).join('')}

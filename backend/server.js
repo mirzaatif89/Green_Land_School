@@ -1669,8 +1669,8 @@ app.post('/api/student-diary', async (req, res) => {
 
     try {
         const record = normalizeStudentDiaryPayload(req.body || {});
-        if (!record.classGrade || !record.date || !record.title || !record.details) {
-            return res.status(400).json({ success: false, message: 'Class, date, subject, and diary details are required.', diary: await listStudentDiaryEntries() });
+        if (!record.classGrade || !record.date || !record.title || (!record.details && !record.file)) {
+            return res.status(400).json({ success: false, message: 'Class, date, and a diary image or details are required.', diary: await listStudentDiaryEntries() });
         }
 
         await sequelize.models.StudentDiary.upsert(record);
