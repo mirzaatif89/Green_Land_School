@@ -3829,14 +3829,43 @@ function normalizeStudentResultRecord(item = {}) {
     };
 }
 
+async function listStudentResultsForResponse(db, studentId = '') {
+    const where = { skill: '__subject_marks__', ...(studentId ? { studentId: String(studentId) } : {}) };
+    const rows = await db.models.StudentPerformance.findAll({ where, order: [['examYear', 'DESC'], ['classGrade', 'ASC'], ['studentName', 'ASC'], ['subject', 'ASC']] });
+    const grouped = new Map();
+    rows.map(row => row.toJSON()).forEach(row => {
+        const key = [row.studentId, row.classGrade, row.examYear, row.examType].map(value => String(value || '').trim().toLowerCase()).join('|');
+        if (!grouped.has(key)) grouped.set(key, {
+            id: `RESULT-${row.studentId}-${row.examYear}-${row.examType}`.replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 255),
+            studentId: row.studentId, studentLookupId: row.studentId, studentName: row.studentName,
+            classGrade: row.classGrade, studentGrade: row.classGrade, section: row.section || 'General',
+            examType: row.examType || 'Mid Term', termTitle: row.examType || 'Mid Term',
+            examYear: row.examYear || '', session: row.examYear || '', subjects: []
+        });
+        grouped.get(key).subjects.push({ subject: row.subject, max: row.totalMarks, totalMarks: row.totalMarks, obtained: row.obtainedMarks, obtainedMarks: row.obtainedMarks, best: row.grade || '', grade: row.grade || '' });
+    });
+    const keyFor = record => [record.studentId || record.studentLookupId || '', record.classGrade || record.studentGrade || '', record.examYear || record.session || '', record.examType || record.termTitle || record.examName || ''].map(value => String(value || '').trim().toLowerCase()).join('|');
+    const cards = readMobileStore('student_results').filter(record => !studentId || String(record.studentId || record.studentLookupId || '') === String(studentId));
+    cards.forEach(card => {
+        const key = keyFor(card);
+        const sqlRecord = grouped.get(key);
+        if (!sqlRecord) { grouped.set(key, card); return; }
+        const subjects = new Map(sqlRecord.subjects.map(item => [String(item.subject || '').trim().toLowerCase(), item]));
+        (Array.isArray(card.subjects) ? card.subjects : []).forEach(item => {
+            const subjectKey = String(item.subject || '').trim().toLowerCase();
+            if (subjectKey) subjects.set(subjectKey, { ...subjects.get(subjectKey), ...item });
+        });
+        grouped.set(key, { ...sqlRecord, ...card, subjects: [...subjects.values()] });
+    });
+    return [...grouped.values()];
+}
+
 app.get('/api/student-results', async (req, res) => {
     try {
         if (!sequelize) return res.status(503).json({ success: false, message: 'Database is not ready.', results: [] });
         await sequelize.models.StudentPerformance.sync();
         const studentId = String(req.query.studentId || '').trim();
-        const where = { skill: '__subject_marks__', ...(studentId ? { studentId } : {}) };
-        const rows = await sequelize.models.StudentPerformance.findAll({ where, order: [['examYear', 'DESC'], ['classGrade', 'ASC'], ['studentName', 'ASC'], ['subject', 'ASC']] });
-        const results = rows.map(row => row.toJSON());
+        const results = await listStudentResultsForResponse(sequelize, studentId);
         res.json({ success: true, results });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message, results: [] });
@@ -3847,14 +3876,41 @@ app.post('/api/student-results', async (req, res) => {
     try {
         if (!sequelize) return res.status(503).json({ success: false, message: 'Database is not ready.', results: [] });
         await sequelize.models.StudentPerformance.sync();
-        const items = (Array.isArray(req.body) ? req.body : [req.body]).map(normalizeStudentResultRecord);
+        const payload = req.body || {};
+        const isResultCard = !Array.isArray(payload) && Array.isArray(payload.subjects);
+        if (isResultCard) {
+            const now = new Date().toISOString();
+            const card = normalizeMobileRecord({
+                ...payload,
+                studentId: String(payload.studentId || payload.studentLookupId || payload.rollNo || payload.studentName || '').trim(),
+                studentLookupId: String(payload.studentLookupId || payload.studentId || payload.rollNo || '').trim(),
+                classGrade: String(payload.classGrade || payload.studentGrade || '').trim(),
+                studentGrade: String(payload.studentGrade || payload.classGrade || '').trim(),
+                examType: String(payload.examType || payload.termTitle || payload.examName || 'Mid Term').trim(),
+                examYear: String(payload.examYear || payload.session || String(payload.updatedAt || now).slice(0, 4)).trim(),
+                updatedAt: now
+            }, 'RESULT');
+            const cards = readMobileStore('student_results');
+            const cardIndex = cards.findIndex(item => String(item.id) === String(card.id));
+            if (cardIndex >= 0) cards[cardIndex] = { ...cards[cardIndex], ...card };
+            else cards.unshift(card);
+            writeMobileStore('student_results', cards);
+            const items = (Array.isArray(card.subjects) ? card.subjects : []).filter(item => item?.subject && (item.obtainedMarks ?? item.obtained) !== '' && (item.obtainedMarks ?? item.obtained) != null && (item.totalMarks ?? item.max) !== '' && (item.totalMarks ?? item.max) != null).map(item => normalizeStudentResultRecord({
+                ...card, ...item,
+                id: `MARKS-${card.studentId}-${item.subject}-${card.examType}-${card.examYear}`,
+                studentId: card.studentId, studentName: card.studentName, classGrade: card.classGrade, section: card.section,
+                subject: item.subject, obtainedMarks: item.obtainedMarks ?? item.obtained, totalMarks: item.totalMarks ?? item.max,
+                grade: item.grade || item.best || '', examType: card.examType, examYear: card.examYear
+            }));
+            for (const item of items) await sequelize.models.StudentPerformance.upsert(item);
+            const results = await listStudentResultsForResponse(sequelize, card.studentId);
+            io.emit('student_results_update', { studentId: card.studentId, results });
+            return res.json({ success: true, result: card, results });
+        }
+        const items = (Array.isArray(payload) ? payload : [payload]).map(normalizeStudentResultRecord);
         for (const item of items) await sequelize.models.StudentPerformance.upsert(item);
         const studentId = String(items[0]?.studentId || '').trim();
-        const rows = await sequelize.models.StudentPerformance.findAll({
-            where: { skill: '__subject_marks__', ...(studentId ? { studentId } : {}) },
-            order: [['examYear', 'DESC'], ['subject', 'ASC']]
-        });
-        const results = rows.map(row => row.toJSON());
+        const results = await listStudentResultsForResponse(sequelize, studentId);
         io.emit('student_results_update', { studentId, results });
         res.json({ success: true, result: items[0] || null, results });
     } catch (error) {

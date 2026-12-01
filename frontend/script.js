@@ -7450,7 +7450,7 @@ async function loadStudentExamReportRecords() {
         const byId = new Map();
         [...savedMarks, ...resultMarks].forEach(record => {
             if (record?.studentId && record?.subject && record?.obtainedMarks != null && record?.obtainedMarks !== '') {
-                const id = String(record.id || `${record.studentId}-${record.subject}-${record.examType}-${record.examYear}`);
+                const id = [record.studentId, record.subject, record.examType || '', record.examYear || ''].map(value => String(value || '').trim().toLowerCase()).join('|');
                 byId.set(id, { ...record, skill: '__subject_marks__' });
             }
         });
@@ -7538,6 +7538,20 @@ function renderStudents(term) {
         !isStudentTerminated(s)
     );
 
+    if (window.location.hash === '#status') {
+        const selectedYear = String(document.getElementById('examReportYear')?.value || '');
+        const selectedType = normalizeSchoolExamType(document.getElementById('examReportType')?.value || 'Mid Term');
+        const matchingRecords = (Array.isArray(studentExamReportRecords) ? studentExamReportRecords : []).filter(record => {
+            if (!record.studentId || !record.subject || record.obtainedMarks == null || record.obtainedMarks === '') return false;
+            const recordYear = String(record.examYear || record.session || String(record.performanceDate || '').slice(0, 4));
+            const recordType = normalizeSchoolExamType(record.examType || record.examName || 'Mid Term');
+            return (!selectedYear || recordYear === selectedYear) && recordType === selectedType;
+        });
+        const reportStudentIds = new Set(matchingRecords.map(record => String(record.studentId)));
+        const reportStudentNames = new Set(matchingRecords.map(record => String(record.studentName || '').trim().toLowerCase().replace(/\s+/g, ' ')).filter(Boolean));
+        filtered = filtered.filter(student => reportStudentIds.has(String(student.id || '')) || reportStudentNames.has(String(student.fullName || '').trim().toLowerCase().replace(/\s+/g, ' ')));
+    }
+
     // Update total count display - Use filtered results length as requested
     const totalCountEl = document.getElementById('totalStudentCount');
     if (totalCountEl) totalCountEl.innerText = filtered.length;
@@ -7548,7 +7562,7 @@ function renderStudents(term) {
     if (filtered.length === 0) {
         if (noData) {
             noData.textContent = window.location.hash === '#status'
-                ? (activeSearchTerm ? 'No matching student found for this search.' : 'No students match the selected class filter.')
+                ? (studentExamReportRecords === null ? 'Loading exam reports...' : activeSearchTerm ? 'No matching student found for this search and exam filter.' : 'No students have an exam report for this year and exam type.')
                 : (activeSearchTerm ? 'No record found.' : 'No students found. Add one to get started!');
             noData.style.display = 'block';
         }
@@ -7629,7 +7643,12 @@ async function printExamClassReports() {
         const recordType = normalizeSchoolExamType(record.examType || record.examName || 'Mid Term');
         return (!year || recordYear === year) && recordType === examType;
     });
-    const reports = allStudents.map(student => {
+    const reportStudents = allStudents.filter(student => selectedRecords.some(record => recordMatchesStudent(record, student)));
+    if (!reportStudents.length) {
+        alert('No exam reports are available for this class, year, and exam type.');
+        return;
+    }
+    const reports = reportStudents.map(student => {
         const records = selectedRecords.filter(record => recordMatchesStudent(record, student));
         const rows = [...new Map(records.map(record => {
             const key = String(record.subject || '').trim().toLowerCase();
