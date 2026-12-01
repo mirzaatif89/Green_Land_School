@@ -350,8 +350,8 @@
         }
 
         .challan-school-logo {
-            width: 58px;
-            height: 58px;
+            width: 82px;
+            height: 82px;
             object-fit: contain;
             display: block;
             margin: 0;
@@ -943,7 +943,7 @@
         .compact-challan-paper { position: relative; color: #000; font-size: 12px; font-weight: 600; border: 2px solid #334155; }
         .compact-copy-label { text-align: right; color: #475569; font-size: 9px; font-style: italic; line-height: 1; }
         .compact-school-header { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 5px; border: 1px solid #64748b; border-bottom: 0; text-align: center; }
-        .compact-school-header img { width: 48px; height: 48px; object-fit: contain; }
+        .compact-school-header img { width: 64px; height: 64px; object-fit: contain; }
         .compact-school-header strong { font-size: 14px; font-weight: 900; line-height: 1.2; }
         .compact-school-address,
         .compact-contact-line,
@@ -1131,15 +1131,15 @@
             }
 
             .challan-school-header {
-                min-height: 7.5mm;
-                gap: 1mm;
+                min-height: 12mm;
+                gap: 1.5mm;
             }
 
             .challan-school-logo {
-                width: 6.5mm;
-                height: 6.5mm;
-                max-width: 6.5mm;
-                max-height: 6.5mm;
+                width: 10mm;
+                height: 10mm;
+                max-width: 10mm;
+                max-height: 10mm;
                 object-fit: contain;
             }
 
@@ -1231,14 +1231,14 @@
             }
 
             .compact-school-header {
-                min-height: 14mm;
+                min-height: 17mm;
                 gap: 2mm;
                 padding: 1mm;
             }
 
             .compact-school-header img {
-                width: 11mm;
-                height: 11mm;
+                width: 14mm;
+                height: 14mm;
             }
 
             .compact-school-header strong {
@@ -3587,7 +3587,7 @@
                                 <td colspan="6" class="challan-school-subtitle">${escapeHtml(data.schoolAddress)}</td>
                             </tr>
                             <tr>
-                                <td colspan="6" class="challan-principal-contact">Principal Contact: 03084006996</td>
+                                <td colspan="6" class="challan-principal-contact">Account No: Easy Paisa 03005203469</td>
                             </tr>
                             <tr>
                                 <td colspan="6" class="challan-urdu-note">${escapeHtml(data.urduNote || data.notes)}</td>
@@ -3708,7 +3708,7 @@
                             <strong>${escapeHtml(data.schoolName)}</strong>
                         </div>
                         <div class="compact-school-address">${escapeHtml(data.schoolAddress)}</div>
-                        <div class="compact-contact-line">Principal Contact: 03084006996</div>
+                        <div class="compact-contact-line">Account No: Easy Paisa 03005203469</div>
                         <div class="compact-note">${escapeHtml(data.urduNote || data.notes)}</div>
                         ${terminated ? '<div class="compact-terminated">STUDENT LEFT SCHOOL (TERMINATED)</div>' : ''}
 

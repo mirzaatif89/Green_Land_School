@@ -85,7 +85,7 @@
 
         .diary-subject-form {
             display: grid;
-            grid-template-columns: minmax(180px, 0.55fr) minmax(260px, 1fr) auto;
+            grid-template-columns: minmax(180px, 0.55fr) minmax(260px, 1fr) minmax(170px, .55fr) auto;
             gap: 0.8rem;
             align-items: end;
             margin-bottom: 1rem;
@@ -96,6 +96,9 @@
             height: 42px;
             resize: none;
         }
+        .diary-image-preview { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+        .diary-image-preview img { width: 96px; height: 72px; object-fit: cover; border: 1px solid var(--border-color); border-radius: 8px; }
+        .diary-image-preview button { border: 0; background: transparent; color: #b42318; cursor: pointer; }
 
         .diary-subject-list {
             display: grid;
@@ -229,6 +232,11 @@
                         <label>Diary / Homework</label>
                         <textarea id="diaryDetailsInput" class="schedule-textarea" placeholder="Write homework, class diary, or instructions"></textarea>
                     </div>
+                    <div>
+                        <label for="diaryImageInput">Picture (optional)</label>
+                        <input type="file" id="diaryImageInput" accept="image/*">
+                        <div id="diaryImagePreview" class="diary-image-preview"></div>
+                    </div>
                     <button type="button" class="btn btn-secondary" id="addDiarySubjectBtn"><i data-lucide="plus"></i> Add</button>
                 </div>
                 <div id="diaryDraftList" class="diary-subject-list"></div>
@@ -252,6 +260,8 @@
             : `${window.location.origin}/api`;
         let diaryDrafts = [];
         let diaryEditId = '';
+        let diaryImageFile = null;
+        let diaryExistingFile = null;
         let lastAutoOpenedKey = '';
 
         function data(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (_e) { return []; } }
@@ -291,9 +301,46 @@
                         <button type="button" class="schedule-action-btn delete" onclick="removeDiaryDraft(${index})"><i data-lucide="trash-2" width="14"></i> Remove</button>
                     </div>
                     <p>${esc(item.details)}</p>
+                    ${item.file?.dataUrl ? `<img src="${esc(item.file.dataUrl)}" alt="Diary picture" style="max-width:220px;max-height:160px;object-fit:contain;border-radius:8px;margin-top:.5rem">` : ''}
                 </article>
             `).join('');
             if (window.lucide) window.lucide.createIcons();
+        }
+
+        function renderDiaryImagePreview(file) {
+            diaryImagePreview.innerHTML = file?.dataUrl
+                ? `<img src="${esc(file.dataUrl)}" alt="Selected diary picture"><span>${esc(file.name || 'Picture')}</span><button type="button" onclick="clearDiaryImage()">Remove</button>`
+                : '';
+        }
+
+        function clearDiaryImage() {
+            diaryImageFile = null;
+            diaryExistingFile = null;
+            diaryImageInput.value = '';
+            renderDiaryImagePreview(null);
+        }
+
+        function handleDiaryImageSelection() {
+            const file = diaryImageInput.files?.[0];
+            if (!file) return;
+            if (!String(file.type || '').startsWith('image/')) {
+                showAppAlert('Please choose an image file.', 'Invalid Picture');
+                diaryImageInput.value = '';
+                return;
+            }
+            if (file.size > 3 * 1024 * 1024) {
+                showAppAlert('Choose an image under 3 MB.', 'Picture Too Large');
+                diaryImageInput.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                diaryImageFile = { name: file.name, type: file.type, dataUrl: String(reader.result || '') };
+                diaryExistingFile = null;
+                renderDiaryImagePreview(diaryImageFile);
+            };
+            reader.onerror = () => showAppAlert('The picture could not be read.', 'Upload Failed');
+            reader.readAsDataURL(file);
         }
 
         function openDiaryBuilder(force = false) {
@@ -327,9 +374,13 @@
                 showAppAlert('Subject and diary details are required.', 'Missing Subject Diary');
                 return;
             }
-            diaryDrafts.push({ title, details });
+            diaryDrafts.push({ title, details, file: diaryImageFile || diaryExistingFile || null });
             diarySubjectInput.value = '';
             diaryDetailsInput.value = '';
+            diaryImageFile = null;
+            diaryExistingFile = null;
+            diaryImageInput.value = '';
+            renderDiaryImagePreview(null);
             renderDrafts();
             diarySubjectInput.focus();
         }
@@ -365,6 +416,7 @@
                                         </div>
                                     </div>
                                     <p>${esc(item.details)}</p>
+                                    ${item.file?.dataUrl ? `<img src="${esc(item.file.dataUrl)}" alt="Diary picture" style="max-width:220px;max-height:160px;object-fit:contain;border-radius:8px;margin-top:.5rem">` : ''}
                                 </article>
                             `).join('')}
                         </div>
@@ -378,7 +430,9 @@
             const item = data(STUDENT_DIARY_KEY).find((entry) => entry.id === id);
             if (!item) return;
             diaryEditId = item.id;
-            diaryDrafts = [{ title: item.title || '', details: item.details || '' }];
+            diaryDrafts = [{ title: item.title || '', details: item.details || '', file: item.file || null }];
+            diaryExistingFile = item.file || null;
+            renderDiaryImagePreview(diaryExistingFile);
             studentDiaryId.value = item.id;
             studentDiaryCampus.value = item.campusName || '';
             studentDiaryClass.value = item.classGrade || '';
@@ -511,7 +565,7 @@
                         date: studentDiaryDate.value,
                         title: diaryDrafts[0].title,
                         details: diaryDrafts[0].details,
-                        file: null,
+                        file: diaryDrafts[0].file || null,
                         updatedAt: now
                     };
                 }
@@ -525,7 +579,7 @@
                         date: studentDiaryDate.value,
                         title: entry.title,
                         details: entry.details,
-                        file: null,
+                        file: entry.file || null,
                         createdAt: now,
                         updatedAt: now
                     });
@@ -546,6 +600,10 @@
             }
             diaryDrafts = [];
             diaryEditId = '';
+            diaryImageFile = null;
+            diaryExistingFile = null;
+            diaryImageInput.value = '';
+            renderDiaryImagePreview(null);
             studentDiaryId.value = '';
             studentDiaryForm.reset();
             closeDiaryBuilder();
@@ -555,6 +613,7 @@
 
         openDiaryBuilderBtn.addEventListener('click', () => openDiaryBuilder(true));
         addDiarySubjectBtn.addEventListener('click', addDiaryDraft);
+        diaryImageInput.addEventListener('change', handleDiaryImageSelection);
         saveDiaryBuilderBtn.addEventListener('click', saveDiaryDrafts);
         closeDiaryBuilderBtn.addEventListener('click', closeDiaryBuilder);
         cancelDiaryBuilderBtn.addEventListener('click', closeDiaryBuilder);

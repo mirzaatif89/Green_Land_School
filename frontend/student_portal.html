@@ -3184,7 +3184,7 @@
                 <tr>
                     <td>${index + 1}<\/td>
                     <td>${escapeHtml(item.title || 'Subject')}<\/td>
-                    <td>${escapeHtml(item.details || '-').replace(/\n/g, '<br>')}<\/td>
+                    <td>${escapeHtml(item.details || '-').replace(/\n/g, '<br>')}${item.file?.dataUrl ? `<br><img class="diary-attachment" src="${item.file.dataUrl}" alt="Diary picture">` : ''}<\/td>
                 <\/tr>
             `).join('');
             const logoMarkup = logoDataUrl
@@ -3212,6 +3212,7 @@
         th { color: #0f766e; font-size: 12px; text-transform: uppercase; }
         td:first-child { width: 38px; color: #64748b; font-weight: 700; }
         td:nth-child(2) { width: 170px; font-weight: 700; color: #0f172a; }
+        .diary-attachment { display:block; max-width:240px; max-height:180px; object-fit:contain; margin-top:8px; }
         .footer { margin-top: 22px; color: #64748b; font-size: 12px; text-align: center; }
         @media print { body { background: #fff; } .page { width: auto; margin: 0; padding: 0; } }
     <\/style>
@@ -3608,6 +3609,7 @@
                             <div class="portal-diary-subject">
                                 <strong>${escapeHtml(item.title || 'Subject')}</strong>
                                 <p>${escapeHtml(item.details || '-')}</p>
+                                ${item.file?.dataUrl ? `<img src="${escapeHtml(item.file.dataUrl)}" alt="Diary picture" style="display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin-top:10px">` : ''}
                             </div>
                         `).join('')}
                     </div>

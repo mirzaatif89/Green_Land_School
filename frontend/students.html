@@ -1261,6 +1261,9 @@
                     <button class="btn btn-outline student-print-btn" type="button" onclick="printStudentsList()">
                         <i data-lucide="printer"></i> Print
                     </button>
+                    <button class="btn btn-outline exam-report-print-btn" type="button" onclick="printExamClassReports()" style="display:none">
+                        <i data-lucide="printer"></i> Print Class Reports
+                    </button>
                 </div>
                 <button class="btn btn-primary student-add-btn" onclick="toggleStudentForm()">
                     <i data-lucide="plus"></i> Add New Student
@@ -1293,6 +1296,10 @@
                         <div class="input-group">
                             <label>Student ID</label>
                             <input type="text" id="studentCode" placeholder="STU-001" readonly>
+                        </div>
+                        <div class="input-group">
+                            <label>Admission No</label>
+                            <input type="text" id="admissionNo" placeholder="Admission number">
                         </div>
                         <div class="input-group">
                             <label>Full Name</label>
@@ -1383,6 +1390,18 @@
                         <div class="input-group">
                             <label>Fingerprint</label>
                             <input type="text" id="studentFingerprintData" placeholder="Fingerprint">
+                        </div>
+                        <div class="input-group">
+                            <label>Any Disease</label>
+                            <select id="studentHasDisease" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background-color: #f8fafc;">
+                                <option value="">Select Option</option>
+                                <option value="No">No</option>
+                                <option value="Yes">Yes</option>
+                            </select>
+                        </div>
+                        <div class="input-group" id="studentDiseaseDetailsGroup" hidden>
+                            <label>Disease Details</label>
+                            <input type="text" id="studentDiseaseDetails" placeholder="Enter disease details">
                         </div>
                         <section class="student-family-section" aria-label="Family details">
                             <h4>Family</h4>
@@ -1557,7 +1576,8 @@
             document.title = 'Exams Reports - Green Land Model School Jand';
             const heading = document.getElementById('studentsPageHeading');
             if (heading) heading.textContent = 'Exams Reports';
-            document.querySelector('.student-print-btn')?.remove();
+            document.querySelector('.student-print-btn')?.style.setProperty('display', 'none');
+            document.querySelector('.exam-report-print-btn')?.style.setProperty('display', 'inline-flex');
             document.querySelectorAll('.exam-report-filter').forEach(control => { control.style.display = ''; });
             const yearPicker = document.getElementById('examReportYear');
             if (yearPicker) {

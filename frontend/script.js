@@ -1107,6 +1107,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (studentProfileImage) {
             studentProfileImage.addEventListener('change', handleStudentPhotoSelection);
         }
+        const studentHasDisease = document.getElementById('studentHasDisease');
+        const studentDiseaseDetailsGroup = document.getElementById('studentDiseaseDetailsGroup');
+        if (studentHasDisease && studentDiseaseDetailsGroup) {
+            studentHasDisease.addEventListener('change', () => {
+                studentDiseaseDetailsGroup.hidden = studentHasDisease.value !== 'Yes';
+            });
+        }
         if (studentNameInput) {
             studentNameInput.addEventListener('input', () => {
                 const currentImage = document.querySelector('#studentPhotoPreview img')?.getAttribute('src') || '';
@@ -5472,6 +5479,8 @@ function toggleStudentForm(editMode = false) {
     if (container.style.display === 'block' && !editMode) {
         container.style.display = 'none';
         form.reset();
+        const diseaseDetailsGroup = document.getElementById('studentDiseaseDetailsGroup');
+        if (diseaseDetailsGroup) diseaseDetailsGroup.hidden = true;
         document.getElementById('studentId').value = '';
         setStudentPhotoPreview('');
         populateStudentFamilyOptions();
@@ -5497,6 +5506,8 @@ function toggleStudentForm(editMode = false) {
 
         if (!editMode) {
             form.reset();
+            const diseaseDetailsGroup = document.getElementById('studentDiseaseDetailsGroup');
+            if (diseaseDetailsGroup) diseaseDetailsGroup.hidden = true;
             document.getElementById('studentId').value = '';
             ensureStudentCampusDefault();
             const studentCodeField = document.getElementById('studentCode');
@@ -6231,6 +6242,7 @@ async function handleStudentFormSubmit(e) {
         studentCode,
         fullName: document.getElementById('fullName').value.trim(),
         profileImage,
+        admissionNo: document.getElementById('admissionNo') ? document.getElementById('admissionNo').value.trim() : (existingStudent?.admissionNo || ''),
         fatherName: fatherNameInput,
         dob: document.getElementById('studentDob').value,
         admissionDate: document.getElementById('admissionDate') ? document.getElementById('admissionDate').value : (existingStudent?.admissionDate || ''),
@@ -6247,6 +6259,8 @@ async function handleStudentFormSubmit(e) {
         gender: document.getElementById('gender').value,
         formB: document.getElementById('formB').value.trim(),
         fingerprintData: document.getElementById('studentFingerprintData') ? document.getElementById('studentFingerprintData').value.trim() : (existingStudent?.fingerprintData || ''),
+        hasDisease: document.getElementById('studentHasDisease') ? document.getElementById('studentHasDisease').value : (existingStudent?.hasDisease || ''),
+        diseaseDetails: document.getElementById('studentDiseaseDetails') ? document.getElementById('studentDiseaseDetails').value.trim() : (existingStudent?.diseaseDetails || ''),
         familyId,
         familyName,
         familyNo,
@@ -7606,6 +7620,64 @@ function toggleStudentReportMenu(button, encodedStudent) {
     openStudentPerformanceReportFromEncoded(encodedStudent);
 }
 
+async function printExamClassReports() {
+    const searchTerm = String(document.getElementById('studentSearchInput')?.value || '').trim().toLowerCase();
+    const year = String(document.getElementById('examReportYear')?.value || '');
+    const examType = normalizeSchoolExamType(document.getElementById('examReportType')?.value || 'Mid Term');
+    const selectedClasses = getStudentQuickFilterSelectedValues(document.getElementById('studentQuickFilter'))
+        .filter(value => !String(value).startsWith('__'));
+    const classSet = new Set(selectedClasses.map(value => String(value).trim().toLowerCase()));
+    const normalizeName = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const allStudents = getArrayData(STORAGE_KEY_STUDENTS).filter(student => {
+        if (isStudentTerminated(student)) return false;
+        if (classSet.size && !classSet.has(String(student.classGrade || '').trim().toLowerCase())) return false;
+        if (searchTerm && ![student.fullName, student.studentCode, student.fatherName, student.classGrade, student.section]
+            .some(value => String(value || '').toLowerCase().includes(searchTerm))) return false;
+        return true;
+    });
+    if (!allStudents.length) {
+        alert('No students match the selected class or search.');
+        return;
+    }
+    const recordMatchesStudent = (record, student) => String(record.studentId || '') === String(student.id || '') ||
+        (normalizeName(record.studentName) && normalizeName(record.studentName) === normalizeName(student.fullName));
+    const selectedRecords = (Array.isArray(studentExamReportRecords) ? studentExamReportRecords : []).filter(record => {
+        if (!record.subject || record.obtainedMarks == null || record.obtainedMarks === '') return false;
+        const recordYear = String(record.examYear || record.session || String(record.performanceDate || '').slice(0, 4));
+        const recordType = normalizeSchoolExamType(record.examType || record.examName || 'Mid Term');
+        return (!year || recordYear === year) && recordType === examType;
+    });
+    const studentsWithReports = allStudents.filter(student => selectedRecords.some(record => recordMatchesStudent(record, student)));
+    if (!studentsWithReports.length) {
+        alert('No exam reports are available for this class, year, and exam type.');
+        return;
+    }
+    const payloads = studentsWithReports.map(student => encodeURIComponent(JSON.stringify(student)));
+    const reports = await Promise.all(payloads.map(async payload => {
+        let student = {};
+        try { student = JSON.parse(decodeURIComponent(payload)); } catch (_) {}
+        const records = selectedRecords.filter(record => recordMatchesStudent(record, student));
+        const rows = [...new Map(records.map(record => {
+            const key = String(record.subject || '').trim().toLowerCase();
+            return [key, record];
+        })).values()].sort((a, b) => String(a.subject).localeCompare(String(b.subject), undefined, { sensitivity: 'base' }));
+        const obtained = rows.reduce((sum, row) => sum + (Number(row.obtainedMarks) || 0), 0);
+        const total = rows.reduce((sum, row) => sum + (Number(row.totalMarks) || 0), 0);
+        const percent = total ? Math.round(obtained / total * 100) : null;
+        const grade = percent == null ? '-' : (percent >= 80 ? 'A+' : percent >= 70 ? 'A' : percent >= 60 ? 'B' : percent >= 50 ? 'C' : 'Needs Improvement');
+        return `<article class="report"><header><h1>REPORT CARD</h1><div>Green Land Model School Jand</div></header><section class="student"><div><b>Student Name</b>${escape(student.fullName || 'Student')}</div><div><b>Student ID</b>${escape(student.studentCode || student.rollNo || '-')}</div><div><b>Father Name</b>${escape(student.fatherName || '-')}</div><div><b>Class</b>${escape(student.classGrade || '-')}</div><div><b>Section</b>${escape(student.section || 'General')}</div><div><b>Year / Exam</b>${escape(year || 'All Years')} / ${escape(examType)}</div></section><table><thead><tr><th>Subject</th><th>Obtained Marks</th><th>Total Marks</th><th>Percentage</th><th>Grade</th></tr></thead><tbody>${rows.map(row => `<tr><td>${escape(row.subject || '-')}</td><td>${escape(row.obtainedMarks ?? '-')}</td><td>${escape(row.totalMarks ?? '-')}</td><td>${row.totalMarks ? `${Math.round(Number(row.obtainedMarks || 0) / Number(row.totalMarks) * 100)}%` : '-'}</td><td>${escape(row.grade || '-')}</td></tr>`).join('')}</tbody><tfoot><tr><td>All Subjects</td><td>${obtained}</td><td>${total}</td><td>${percent == null ? '-' : `${percent}%`}</td><td>${grade}</td></tr></tfoot></table><div class="signatures"><span>Class Teacher Signature</span><span>Principal Signature</span></div></article>`;
+    }));
+    const printWindow = window.open('', 'examClassReportsPrint', 'width=1100,height=800');
+    if (!printWindow) {
+        alert('Popup blocked. Please allow popups to print class reports.');
+        return;
+    }
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Class Exam Reports</title><style>@page{size:A4 portrait;margin:12mm}body{font-family:Arial,sans-serif;color:#182638}.report{min-height:265mm;page-break-after:always;break-after:page;display:flex;flex-direction:column}.report:last-child{page-break-after:auto;break-after:auto}header{text-align:center;border-bottom:3px solid #152b44;padding:12px;margin-bottom:14px}header h1{margin:0 0 5px}.student{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #bfc9ce;padding:8px;margin-bottom:14px}.student div{padding:7px;border-bottom:1px solid #e2e6e7;font-size:12px}.student b{display:block;font-size:9px;text-transform:uppercase;color:#596a79;margin-bottom:3px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px;border:1px solid #aebac1;text-align:left}th{background:#e9edf0;text-transform:uppercase;font-size:10px}tfoot{font-weight:bold;background:#e6f0e8}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:100px;margin:auto 30px 16px;text-align:center;font-size:11px}.signatures span{border-top:1px solid #465664;padding-top:7px}@media print{tr{break-inside:avoid}}</style></head><body>${reports.join('')}<script>window.onload=()=>{window.focus();window.print();window.onafterprint=()=>window.close();};<\/script></body></html>`);
+    printWindow.document.close();
+}
+
 function showAdminRecordsSection(sectionKey = '') {
     const select = document.getElementById('adminRecordsSelect');
     if (select && select.value !== sectionKey) select.value = sectionKey;
@@ -8225,6 +8297,7 @@ function printStudentAdmissionForm(student = {}) {
 
     const detailRows = [
         ['Student ID', student.studentCode],
+        ['Admission No', student.admissionNo],
         ['Full Name', student.fullName],
         ["Father's Name", student.fatherName],
         ['Date of Birth', formatDateSafe(student.dob), true],
@@ -8239,6 +8312,7 @@ function printStudentAdmissionForm(student = {}) {
         ['Guardian Contact', student.guardianContact],
         ['Email', student.email],
         ['Form B No', student.formB],
+        ['Any Disease', student.hasDisease === 'Yes' ? `Yes${student.diseaseDetails ? ` - ${student.diseaseDetails}` : ''}` : (student.hasDisease || '-')],
         ['Monthly Fee (PKR)', student.monthlyFee],
         ['Fee Frequency', student.feeFrequency],
         ['Username', student.username],
@@ -8455,6 +8529,7 @@ function editStudent(s) {
     toggleStudentForm(true);
     document.getElementById('studentId').value = s.id;
     document.getElementById('studentCode').value = s.studentCode || '';
+    if (document.getElementById('admissionNo')) document.getElementById('admissionNo').value = s.admissionNo || '';
     document.getElementById('fullName').value = s.fullName;
     document.getElementById('fatherName').value = s.fatherName || '';
     if (document.getElementById('studentDob')) document.getElementById('studentDob').value = s.dob || '';
@@ -8478,6 +8553,9 @@ function editStudent(s) {
     document.getElementById('gender').value = s.gender || '';
     document.getElementById('formB').value = s.formB || '';
     if (document.getElementById('studentFingerprintData')) document.getElementById('studentFingerprintData').value = s.fingerprintData || '';
+    if (document.getElementById('studentHasDisease')) document.getElementById('studentHasDisease').value = s.hasDisease || '';
+    if (document.getElementById('studentDiseaseDetails')) document.getElementById('studentDiseaseDetails').value = s.diseaseDetails || '';
+    if (document.getElementById('studentDiseaseDetailsGroup')) document.getElementById('studentDiseaseDetailsGroup').hidden = s.hasDisease !== 'Yes';
     if (document.getElementById('studentFamilyName')) document.getElementById('studentFamilyName').value = s.familyName || '';
     if (document.getElementById('studentFamilyNo')) document.getElementById('studentFamilyNo').value = s.familyNo || '';
     if (document.getElementById('studentFamilyContact')) document.getElementById('studentFamilyContact').value = s.familyContact || '';
