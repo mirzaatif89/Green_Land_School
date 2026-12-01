@@ -71,6 +71,32 @@ jobs:
             **/server.log
             **/stderr.log
 
+      - name: Publish frontend files to website root
+        if: ${{ steps.precheck.outputs.ready == 'true' }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: ${{ secrets.FTP_PORT }}
+          protocol: ftp
+          local-dir: ./frontend/
+          server-dir: ./
+          state-name: .ftp-deploy-frontend-sync-state.json
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/.env
+            **/data/permissions.json
+            **/data/date_sheet.json
+            **/data/admin_credentials.json
+            **/.deploy-backup/**
+            **/server.log
+            **/stderr.log
+
       - name: Skip deploy (missing required FTP secrets)
         if: ${{ steps.precheck.outputs.ready != 'true' }}
         run: |
