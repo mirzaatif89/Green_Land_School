@@ -7648,28 +7648,28 @@ async function printExamClassReports() {
         alert('No exam reports are available for this class, year, and exam type.');
         return;
     }
-    const reports = reportStudents.map(student => {
+    const subjectNames = [...new Set(selectedRecords.map(record => String(record.subject || '').trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    const formatMarks = value => value == null || value === '' || !Number.isFinite(Number(value)) ? '-' : String(Number(value));
+    const tableRows = reportStudents.map(student => {
         const records = selectedRecords.filter(record => recordMatchesStudent(record, student));
-        const rows = [...new Map(records.map(record => {
-            const key = String(record.subject || '').trim().toLowerCase();
-            return [key, record];
-        })).values()].sort((a, b) => String(a.subject).localeCompare(String(b.subject), undefined, { sensitivity: 'base' }));
-        const obtained = rows.reduce((sum, row) => sum + (Number(row.obtainedMarks) || 0), 0);
-        const total = rows.reduce((sum, row) => sum + (Number(row.totalMarks) || 0), 0);
-        const percent = total ? Math.round(obtained / total * 100) : null;
-        const grade = percent == null ? '-' : (percent >= 80 ? 'A+' : percent >= 70 ? 'A' : percent >= 60 ? 'B' : percent >= 50 ? 'C' : 'Needs Improvement');
-        const tableRows = rows.length
-            ? rows.map(row => `<tr><td>${escape(row.subject || '-')}</td><td>${escape(row.obtainedMarks ?? '-')}</td><td>${escape(row.totalMarks ?? '-')}</td><td>${row.totalMarks ? `${Math.round(Number(row.obtainedMarks || 0) / Number(row.totalMarks) * 100)}%` : '-'}</td><td>${escape(row.grade || '-')}</td></tr>`).join('')
-            : '<tr><td colspan="5" style="text-align:center">No marks recorded for this exam.</td></tr>';
-        return `<article class="report"><header><h1>REPORT CARD</h1><div>Green Land Model School Jand</div></header><section class="student"><div><b>Student Name</b>${escape(student.fullName || 'Student')}</div><div><b>Student ID</b>${escape(student.studentCode || student.rollNo || '-')}</div><div><b>Father Name</b>${escape(student.fatherName || '-')}</div><div><b>Class</b>${escape(student.classGrade || '-')}</div><div><b>Section</b>${escape(student.section || 'General')}</div><div><b>Year / Exam</b>${escape(year || 'All Years')} / ${escape(examType)}</div></section><table><thead><tr><th>Subject</th><th>Obtained Marks</th><th>Total Marks</th><th>Percentage</th><th>Grade</th></tr></thead><tbody>${tableRows}</tbody>${rows.length ? `<tfoot><tr><td>All Subjects</td><td>${obtained}</td><td>${total}</td><td>${percent == null ? '-' : `${percent}%`}</td><td>${grade}</td></tr></tfoot>` : ''}</table><div class="signatures"><span>Class Teacher Signature</span><span>Principal Signature</span></div></article>`;
-    });
+        const bySubject = new Map(records.map(record => [String(record.subject || '').trim().toLowerCase(), record]));
+        const subjectRows = subjectNames.map(subject => bySubject.get(subject.toLowerCase()));
+        const totalMarks = subjectRows.reduce((sum, record) => sum + (Number(record?.totalMarks) || 0), 0);
+        const obtainedMarks = subjectRows.reduce((sum, record) => sum + (Number(record?.obtainedMarks) || 0), 0);
+        return `<tr><td>${escape(student.studentCode || student.rollNo || '-')}</td><td>${escape(student.fullName || 'Student')}</td>${subjectRows.map(record => `<td>${escape(formatMarks(record?.obtainedMarks))}</td>`).join('')}<td>${escape(formatMarks(totalMarks))}</td><td>${escape(formatMarks(obtainedMarks))}</td></tr>`;
+    }).join('');
+    const classNames = [...new Set(reportStudents.map(student => String(student.classGrade || '').trim()).filter(Boolean))];
+    const classTitle = classNames.length === 1 ? classNames[0] : 'Selected Classes';
+    const tableHeaders = ['Roll Number', 'Student Name', ...subjectNames, 'Total Marks', 'Obtained Marks']
+        .map(title => `<th>${escape(title)}</th>`).join('');
     const printWindow = window.open('', 'examClassReportsPrint', 'width=1100,height=800');
     if (!printWindow) {
         alert('Popup blocked. Please allow popups to print class reports.');
         return;
     }
     printWindow.document.open();
-    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Class Exam Reports</title><style>@page{size:A4 portrait;margin:12mm}body{font-family:Arial,sans-serif;color:#182638}.report{min-height:265mm;page-break-after:always;break-after:page;display:flex;flex-direction:column}.report:last-child{page-break-after:auto;break-after:auto}header{text-align:center;border-bottom:3px solid #152b44;padding:12px;margin-bottom:14px}header h1{margin:0 0 5px}.student{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #bfc9ce;padding:8px;margin-bottom:14px}.student div{padding:7px;border-bottom:1px solid #e2e6e7;font-size:12px}.student b{display:block;font-size:9px;text-transform:uppercase;color:#596a79;margin-bottom:3px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px;border:1px solid #aebac1;text-align:left}th{background:#e9edf0;text-transform:uppercase;font-size:10px}tfoot{font-weight:bold;background:#e6f0e8}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:100px;margin:auto 30px 16px;text-align:center;font-size:11px}.signatures span{border-top:1px solid #465664;padding-top:7px}@media print{tr{break-inside:avoid}}</style></head><body>${reports.join('')}<script>window.onload=()=>{window.focus();window.print();window.onafterprint=()=>window.close();};<\/script></body></html>`);
+    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Class Exam Report</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#182638}header{text-align:center;border-bottom:3px solid #152b44;padding:10px;margin-bottom:14px}header h1{margin:0 0 5px;font-size:22px}.meta{text-align:center;margin:0 0 14px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{padding:7px;border:1px solid #aebac1;text-align:center}th{background:#e9edf0;text-transform:uppercase;font-size:10px}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}tbody tr{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}</style></head><body><header><h1>CLASS EXAM REPORT</h1><div>Green Land Model School Jand</div></header><p class="meta"><strong>Class:</strong> ${escape(classTitle)} &nbsp; | &nbsp; <strong>Year:</strong> ${escape(year || 'All Years')} &nbsp; | &nbsp; <strong>Exam:</strong> ${escape(examType)}</p><table><thead><tr>${tableHeaders}</tr></thead><tbody>${tableRows}</tbody></table><script>window.onload=()=>{window.focus();window.print();window.onafterprint=()=>window.close();};<\/script></body></html>`);
     printWindow.document.close();
 }
 
