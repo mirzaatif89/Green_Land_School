@@ -3783,7 +3783,96 @@ registerMobileCollectionRoutes({ route: 'uploaded-assignments', storeName: 'uplo
 registerMobileCollectionRoutes({ route: 'uploaded-lectures', storeName: 'uploaded_lectures', recordsKey: 'lectures', itemKey: 'lecture', prefix: 'LECTURE' });
 registerMobileCollectionRoutes({ route: 'student-quizzes', storeName: 'student_quizzes', recordsKey: 'quizzes', itemKey: 'quiz', prefix: 'QUIZ' });
 registerMobileCollectionRoutes({ route: 'student-quiz-submissions', storeName: 'student_quiz_submissions', recordsKey: 'submissions', itemKey: 'submission', prefix: 'QUIZ-SUB' });
-registerMobileCollectionRoutes({ route: 'student-results', storeName: 'student_results', recordsKey: 'results', itemKey: 'result', prefix: 'RESULT' });
+function normalizeStudentResultRecord(item = {}) {
+    const studentId = String(item.studentId || '').trim();
+    const subject = String(item.subject || '').trim();
+    const obtainedMarks = Number(item.obtainedMarks);
+    const totalMarks = Number(item.totalMarks);
+    if (!studentId || !subject || item.obtainedMarks == null || item.obtainedMarks === '' || item.totalMarks == null || item.totalMarks === '') {
+        const error = new Error('Student, subject, obtained marks, and total marks are required.');
+        error.statusCode = 400;
+        throw error;
+    }
+    if (!Number.isFinite(obtainedMarks) || !Number.isFinite(totalMarks) || obtainedMarks < 0 || totalMarks <= 0 || obtainedMarks > totalMarks) {
+        const error = new Error('Enter valid marks. Obtained marks cannot exceed total marks.');
+        error.statusCode = 400;
+        throw error;
+    }
+    const examYear = String(item.examYear || item.session || String(item.performanceDate || '').slice(0, 4) || new Date().getFullYear()).trim();
+    const examType = String(item.examType || item.termTitle || item.examName || 'Mid Term').trim();
+    const percentage = Number.isFinite(Number(item.percentage)) ? Number(item.percentage) : Math.round((obtainedMarks / totalMarks) * 100);
+    const safeId = String(item.id || `MARKS-${studentId}-${subject}-${examType}-${examYear}`).replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 255);
+    const now = new Date().toISOString();
+    return {
+        id: safeId,
+        studentId,
+        studentName: String(item.studentName || '').trim() || studentId,
+        classGrade: String(item.classGrade || '').trim() || 'Unknown',
+        section: String(item.section || item.classSection || 'General').trim() || 'General',
+        subject,
+        examType,
+        examYear,
+        obtainedMarks,
+        totalMarks,
+        percentage,
+        grade: String(item.grade || '').trim() || (percentage >= 90 ? 'A+' : percentage >= 80 ? 'A' : percentage >= 70 ? 'B' : percentage >= 60 ? 'C' : percentage >= 50 ? 'D' : 'F'),
+        skill: '__subject_marks__',
+        learningOutcome: '',
+        rating: '',
+        excellentDescription: '',
+        satisfactoryDescription: '',
+        needsPracticeDescription: '',
+        performanceDate: String(item.performanceDate || new Date().toISOString().slice(0, 10)).trim(),
+        performanceMonth: String(item.performanceMonth || '').trim() || String(item.performanceDate || new Date().toISOString().slice(0, 7)).slice(0, 7),
+        remarks: String(item.remarks || '').trim(),
+        updatedAtLabel: now
+    };
+}
+
+app.get('/api/student-results', async (req, res) => {
+    try {
+        if (!sequelize) return res.status(503).json({ success: false, message: 'Database is not ready.', results: [] });
+        await sequelize.models.StudentPerformance.sync();
+        const studentId = String(req.query.studentId || '').trim();
+        const where = { skill: '__subject_marks__', ...(studentId ? { studentId } : {}) };
+        const rows = await sequelize.models.StudentPerformance.findAll({ where, order: [['examYear', 'DESC'], ['classGrade', 'ASC'], ['studentName', 'ASC'], ['subject', 'ASC']] });
+        const results = rows.map(row => row.toJSON());
+        res.json({ success: true, results });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message, results: [] });
+    }
+});
+
+app.post('/api/student-results', async (req, res) => {
+    try {
+        if (!sequelize) return res.status(503).json({ success: false, message: 'Database is not ready.', results: [] });
+        await sequelize.models.StudentPerformance.sync();
+        const items = (Array.isArray(req.body) ? req.body : [req.body]).map(normalizeStudentResultRecord);
+        for (const item of items) await sequelize.models.StudentPerformance.upsert(item);
+        const studentId = String(items[0]?.studentId || '').trim();
+        const rows = await sequelize.models.StudentPerformance.findAll({
+            where: { skill: '__subject_marks__', ...(studentId ? { studentId } : {}) },
+            order: [['examYear', 'DESC'], ['subject', 'ASC']]
+        });
+        const results = rows.map(row => row.toJSON());
+        io.emit('student_results_update', { studentId, results });
+        res.json({ success: true, result: items[0] || null, results });
+    } catch (error) {
+        res.status(error.statusCode || 500).json({ success: false, message: error.message, results: [] });
+    }
+});
+
+app.delete('/api/student-results/:id', async (req, res) => {
+    try {
+        if (!sequelize) return res.status(503).json({ success: false, message: 'Database is not ready.' });
+        await sequelize.models.StudentPerformance.sync();
+        const deleted = await sequelize.models.StudentPerformance.destroy({ where: { id: String(req.params.id || ''), skill: '__subject_marks__' } });
+        if (!deleted) return res.status(404).json({ success: false, message: 'Exam marks were not found.' });
+        res.json({ success: true, deleted: true });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
 registerMobileCollectionRoutes({ route: 'result-publish-schedules', storeName: 'result_publish_schedules', recordsKey: 'schedules', itemKey: 'schedule', prefix: 'RESULT-SCHEDULE' });
 registerMobileCollectionRoutes({ route: 'student-syllabus', storeName: 'student_syllabus', recordsKey: 'syllabus', itemKey: 'syllabusItem', prefix: 'SYL' });
 registerMobileCollectionRoutes({ route: 'teacher-assigned-classes', storeName: 'teacher_assigned_classes', recordsKey: 'assignedClasses', itemKey: 'assignedClass', prefix: 'TCLASS' });

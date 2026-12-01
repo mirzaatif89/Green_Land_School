@@ -7538,24 +7538,6 @@ function renderStudents(term) {
         !isStudentTerminated(s)
     );
 
-    if (window.location.hash === '#status' && Array.isArray(studentExamReportRecords)) {
-        const selectedYear = String(document.getElementById('examReportYear')?.value || '');
-        const selectedType = normalizeSchoolExamType(document.getElementById('examReportType')?.value || 'Mid Term');
-        const matchingRecords = studentExamReportRecords
-            .filter(record => {
-                if (!record.studentId || !record.subject || record.obtainedMarks == null || record.obtainedMarks === '') return false;
-                const recordYear = String(record.examYear || record.session || String(record.performanceDate || '').slice(0, 4));
-                const recordType = normalizeSchoolExamType(record.examType || record.examName || 'Mid Term');
-                return (!selectedYear || recordYear === selectedYear) &&
-                    recordType === selectedType;
-            });
-        const normalizeStudentName = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
-        filtered = filtered.filter(student => matchingRecords.some(record =>
-            String(record.studentId || '') === String(student.id || '') ||
-            (normalizeStudentName(record.studentName) && normalizeStudentName(record.studentName) === normalizeStudentName(student.fullName))
-        ));
-    }
-
     // Update total count display - Use filtered results length as requested
     const totalCountEl = document.getElementById('totalStudentCount');
     if (totalCountEl) totalCountEl.innerText = filtered.length;
@@ -7566,7 +7548,7 @@ function renderStudents(term) {
     if (filtered.length === 0) {
         if (noData) {
             noData.textContent = window.location.hash === '#status'
-                ? (activeSearchTerm ? 'No matching student found for this search and exam filter.' : 'No students have marks for this year and exam type.')
+                ? (activeSearchTerm ? 'No matching student found for this search.' : 'No students match the selected class filter.')
                 : (activeSearchTerm ? 'No record found.' : 'No students found. Add one to get started!');
             noData.style.display = 'block';
         }
@@ -7624,9 +7606,8 @@ async function printExamClassReports() {
     const searchTerm = String(document.getElementById('studentSearchInput')?.value || '').trim().toLowerCase();
     const year = String(document.getElementById('examReportYear')?.value || '');
     const examType = normalizeSchoolExamType(document.getElementById('examReportType')?.value || 'Mid Term');
-    const selectedClasses = getStudentQuickFilterSelectedValues(document.getElementById('studentQuickFilter'))
-        .filter(value => !String(value).startsWith('__'));
-    const classSet = new Set(selectedClasses.map(value => String(value).trim().toLowerCase()));
+    const parsedQuickFilters = parseStudentQuickFilterValues(getStudentQuickFilterSelectedValues(document.getElementById('studentQuickFilter')));
+    const classSet = new Set(parsedQuickFilters.classes.map(value => String(value).trim().toLowerCase()));
     const normalizeName = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
     const allStudents = getArrayData(STORAGE_KEY_STUDENTS).filter(student => {
@@ -7648,15 +7629,7 @@ async function printExamClassReports() {
         const recordType = normalizeSchoolExamType(record.examType || record.examName || 'Mid Term');
         return (!year || recordYear === year) && recordType === examType;
     });
-    const studentsWithReports = allStudents.filter(student => selectedRecords.some(record => recordMatchesStudent(record, student)));
-    if (!studentsWithReports.length) {
-        alert('No exam reports are available for this class, year, and exam type.');
-        return;
-    }
-    const payloads = studentsWithReports.map(student => encodeURIComponent(JSON.stringify(student)));
-    const reports = await Promise.all(payloads.map(async payload => {
-        let student = {};
-        try { student = JSON.parse(decodeURIComponent(payload)); } catch (_) {}
+    const reports = allStudents.map(student => {
         const records = selectedRecords.filter(record => recordMatchesStudent(record, student));
         const rows = [...new Map(records.map(record => {
             const key = String(record.subject || '').trim().toLowerCase();
@@ -7666,8 +7639,11 @@ async function printExamClassReports() {
         const total = rows.reduce((sum, row) => sum + (Number(row.totalMarks) || 0), 0);
         const percent = total ? Math.round(obtained / total * 100) : null;
         const grade = percent == null ? '-' : (percent >= 80 ? 'A+' : percent >= 70 ? 'A' : percent >= 60 ? 'B' : percent >= 50 ? 'C' : 'Needs Improvement');
-        return `<article class="report"><header><h1>REPORT CARD</h1><div>Green Land Model School Jand</div></header><section class="student"><div><b>Student Name</b>${escape(student.fullName || 'Student')}</div><div><b>Student ID</b>${escape(student.studentCode || student.rollNo || '-')}</div><div><b>Father Name</b>${escape(student.fatherName || '-')}</div><div><b>Class</b>${escape(student.classGrade || '-')}</div><div><b>Section</b>${escape(student.section || 'General')}</div><div><b>Year / Exam</b>${escape(year || 'All Years')} / ${escape(examType)}</div></section><table><thead><tr><th>Subject</th><th>Obtained Marks</th><th>Total Marks</th><th>Percentage</th><th>Grade</th></tr></thead><tbody>${rows.map(row => `<tr><td>${escape(row.subject || '-')}</td><td>${escape(row.obtainedMarks ?? '-')}</td><td>${escape(row.totalMarks ?? '-')}</td><td>${row.totalMarks ? `${Math.round(Number(row.obtainedMarks || 0) / Number(row.totalMarks) * 100)}%` : '-'}</td><td>${escape(row.grade || '-')}</td></tr>`).join('')}</tbody><tfoot><tr><td>All Subjects</td><td>${obtained}</td><td>${total}</td><td>${percent == null ? '-' : `${percent}%`}</td><td>${grade}</td></tr></tfoot></table><div class="signatures"><span>Class Teacher Signature</span><span>Principal Signature</span></div></article>`;
-    }));
+        const tableRows = rows.length
+            ? rows.map(row => `<tr><td>${escape(row.subject || '-')}</td><td>${escape(row.obtainedMarks ?? '-')}</td><td>${escape(row.totalMarks ?? '-')}</td><td>${row.totalMarks ? `${Math.round(Number(row.obtainedMarks || 0) / Number(row.totalMarks) * 100)}%` : '-'}</td><td>${escape(row.grade || '-')}</td></tr>`).join('')
+            : '<tr><td colspan="5" style="text-align:center">No marks recorded for this exam.</td></tr>';
+        return `<article class="report"><header><h1>REPORT CARD</h1><div>Green Land Model School Jand</div></header><section class="student"><div><b>Student Name</b>${escape(student.fullName || 'Student')}</div><div><b>Student ID</b>${escape(student.studentCode || student.rollNo || '-')}</div><div><b>Father Name</b>${escape(student.fatherName || '-')}</div><div><b>Class</b>${escape(student.classGrade || '-')}</div><div><b>Section</b>${escape(student.section || 'General')}</div><div><b>Year / Exam</b>${escape(year || 'All Years')} / ${escape(examType)}</div></section><table><thead><tr><th>Subject</th><th>Obtained Marks</th><th>Total Marks</th><th>Percentage</th><th>Grade</th></tr></thead><tbody>${tableRows}</tbody>${rows.length ? `<tfoot><tr><td>All Subjects</td><td>${obtained}</td><td>${total}</td><td>${percent == null ? '-' : `${percent}%`}</td><td>${grade}</td></tr></tfoot>` : ''}</table><div class="signatures"><span>Class Teacher Signature</span><span>Principal Signature</span></div></article>`;
+    });
     const printWindow = window.open('', 'examClassReportsPrint', 'width=1100,height=800');
     if (!printWindow) {
         alert('Popup blocked. Please allow popups to print class reports.');

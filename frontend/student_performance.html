@@ -222,6 +222,24 @@
         return normalized;
     }
 
+    async function syncCachedSubjectMarks() {
+        try {
+            const records = getLocalPerformanceRecords().filter(record =>
+                record?.skill === '__subject_marks__' && record.studentId && record.subject &&
+                record.obtainedMarks != null && record.totalMarks != null
+            );
+            if (!records.length) return;
+            const response = await fetch(`${apiBase}/student-results`, {
+                method: 'POST', headers: headers(), body: JSON.stringify(records)
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) throw new Error(result.message || 'Cached exam marks could not be synced.');
+            console.info(`Synced ${records.length} cached exam mark records to the shared database.`);
+        } catch (error) {
+            console.warn('Cached exam marks could not be synced:', error);
+        }
+    }
+
     function deleteLocalPerformanceRecord(recordId) {
         const records = JSON.parse(localStorage.getItem(PERFORMANCE_CACHE_KEY) || '[]');
         localStorage.setItem(PERFORMANCE_CACHE_KEY, JSON.stringify(records.filter(record => String(record.id) !== String(recordId))));
@@ -860,6 +878,7 @@
                 return;
             }
             students = Array.isArray(studentData) ? studentData : studentData.students || [];
+            await syncCachedSubjectMarks();
             renderClasses();
             if (teacherEmbedded) {
                 const studentId = teacherQuery.get('studentId');
