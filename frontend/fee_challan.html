@@ -942,9 +942,12 @@
 
         .compact-challan-paper { position: relative; color: #000; font-size: 12px; font-weight: 600; border: 2px solid #334155; }
         .compact-copy-label { text-align: right; color: #475569; font-size: 9px; font-style: italic; line-height: 1; }
-        .compact-school-header { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 5px; border: 1px solid #64748b; border-bottom: 0; text-align: center; }
-        .compact-school-header img { width: 64px; height: 64px; object-fit: contain; }
-        .compact-school-header strong { font-size: 14px; font-weight: 900; line-height: 1.2; }
+        .compact-school-header { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 7px 9px; border: 1px solid #cddbd1; border-top: 4px solid #173f32; border-bottom: 0; background: linear-gradient(110deg,#f7f8ee,#fff 65%); text-align: center; }
+        .compact-school-header img { width: 180px; height: 72px; object-fit: cover; object-position: center; }
+        .compact-school-header strong { color: #173f32; font-size: 17px; font-weight: 900; line-height: 1.2; }
+        .compact-school-header-copy { display: grid; gap: 3px; justify-items: center; }
+        .compact-school-header-copy small { color: #65756a; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+        .compact-document-title { padding: 4px 8px; border: 1px solid #cddbd1; border-bottom: 0; background: #173f32; color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .1em; text-align: center; text-transform: uppercase; }
         .compact-school-address,
         .compact-contact-line,
         .compact-note,
@@ -1231,21 +1234,26 @@
             }
 
             .compact-school-header {
-                min-height: 17mm;
-                gap: 2mm;
+                min-height: 18mm;
+                gap: 1.5mm;
                 padding: 1mm;
             }
 
             .compact-school-header img {
-                width: 14mm;
-                height: 14mm;
+                width: 28mm;
+                height: 12mm;
+                object-fit: cover;
             }
 
             .compact-school-header strong {
-                font-size: 11px;
+                font-size: 10px;
                 font-weight: 900;
                 line-height: 1.15;
             }
+
+            .compact-school-header-copy { gap: 0.4mm; }
+            .compact-school-header-copy small { font-size: 6px; letter-spacing: .08em; }
+            .compact-document-title { padding: 0.8mm; font-size: 8px; }
 
             .compact-school-address,
             .compact-contact-line,
@@ -1332,6 +1340,90 @@
                 font-weight: 800;
             }
         }
+            /* Updated challan workspace styling */
+        :root {
+            --challan-accent: #116b56;
+            --challan-accent-soft: #e8f4ef;
+            --challan-bg: #f3f8f6;
+            --challan-border: #dce8e2;
+        }
+        .challan-shell {
+            padding: clamp(0.7rem, 2vw, 1.5rem);
+            border: 0;
+            border-radius: 1.4rem;
+            background: #f3f7f5;
+        }
+        .challan-layout { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+        .challan-panel {
+            border: 1px solid #e1eae5;
+            border-radius: 1.2rem;
+            box-shadow: 0 12px 35px rgba(19, 61, 47, 0.07);
+        }
+        .challan-head {
+            padding: 1.4rem 1.5rem 1rem;
+            background: linear-gradient(115deg, #f0f8f4, #fff 75%);
+            border-bottom: 1px solid #edf2ef;
+        }
+        .challan-head h2 { color: #173f32; font-size: clamp(1.55rem, 3vw, 2rem); }
+        .challan-head p { font-size: 0.9rem; }
+        .challan-body { padding: 1.3rem 1.5rem 1.5rem; }
+        .challan-form.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.05rem 1.2rem; }
+        .challan-form .field-block input,
+        .challan-form .field-block select,
+        .challan-form .field-block textarea,
+        .challan-form .challan-filter-trigger {
+            height: 48px;
+            min-height: 48px;
+            border: 1px solid #d8e4dd;
+            border-radius: 0.7rem;
+            padding: 0.75rem 0.9rem;
+            background-color: #fff;
+        }
+        .challan-form .field-block textarea { height: auto; min-height: 112px; }
+        .field-block { gap: 0.48rem; }
+        .field-block label { color: #29483b; font-size: 0.8rem; }
+        .field-block input:focus,
+        .field-block select:focus,
+        .field-block textarea:focus,
+        .challan-filter-trigger:focus-visible {
+            border-color: #168269;
+            box-shadow: 0 0 0 3px rgba(22, 130, 105, 0.13);
+        }
+        .challan-filter-trigger { text-align: left; }
+        .challan-student-results { border-color: #d8e4dd; border-radius: 0.7rem; }
+        .challan-month-picker { border-color: #d8e4dd; border-radius: 0.8rem; }
+        .form-actions-row { gap: 0.75rem; padding-top: 1.15rem; }
+        .challan-actions-trigger, .challan-paynow-calc { border-radius: 0.7rem; }
+        @media (max-width: 700px) {
+            .challan-head, .challan-body { padding-left: 1rem; padding-right: 1rem; }
+            .challan-form.compact { grid-template-columns: minmax(0, 1fr); }
+            .field-block.full { grid-column: auto; }
+        }
+        .challan-customize-open { flex: none; border-radius: 0.75rem; }
+        .challan-customize-backdrop[hidden] { display: none; }
+        .challan-customize-backdrop { position: fixed; z-index: 1200; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(12,31,25,.58); backdrop-filter: blur(5px); }
+        .challan-customize-dialog { display: flex; flex-direction: column; width: min(780px,100%); max-height: min(88vh,900px); overflow: hidden; border: 1px solid #dce8e2; border-radius: 20px; background: #fff; box-shadow: 0 28px 90px rgba(7,35,25,.28); }
+        .challan-customize-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 22px 24px; border-bottom: 1px solid #e5eee8; background: linear-gradient(115deg,#eff7f2,#fff 76%); }
+        .challan-customize-heading h2 { margin: 0; color: #173f32; font-size: 1.35rem; }
+        .challan-customize-heading p,.challan-customize-hint { margin: 5px 0 0; color: #64756b; font-size: .83rem; }
+        .challan-customize-close { width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: #e8f1eb; color: #173f32; font-size: 24px; cursor: pointer; }
+        .challan-customize-body { overflow: auto; padding: 20px 24px; }
+        .challan-customize-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+        .challan-customize-grid label,.challan-custom-field label { display: grid; gap: 5px; color: #29483b; font-size: .78rem; font-weight: 700; }
+        .challan-customize-grid input,.challan-custom-field input,.challan-print-label-input { width: 100%; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid #d7e3dc; border-radius: 9px; color: #173f32; background: #fff; font: inherit; }
+        .challan-customize-body h3 { margin: 20px 0 0; color: #173f32; font-size: .95rem; }
+        .challan-customize-fields { display: grid; gap: 7px; margin-top: 10px; }
+        .challan-customize-field-row { display: grid; grid-template-columns: minmax(0,1fr) 78px; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #e4ece7; border-radius: 10px; background: #fbfdfb; }
+        .challan-customize-field-row .challan-print-label-input { min-height: 36px; }
+        .challan-customize-field-row label { display: flex; align-items: center; justify-content: flex-end; gap: 6px; color: #55675d; font-size: .78rem; font-weight: 700; }
+        .challan-customize-field-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: #16765b; }
+        .challan-customize-custom-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .challan-customize-custom-head .btn { min-height: 36px; padding: 6px 11px; font-size: .78rem; }
+        .challan-custom-field { display: grid; grid-template-columns: minmax(100px,.8fr) minmax(120px,1.2fr) auto; align-items: end; gap: 8px; padding: 10px; border: 1px solid #e4ece7; border-radius: 10px; background: #fbfdfb; }
+        .challan-custom-field .btn { min-height: 40px; padding: 7px 10px; color: #a33131; }
+        .challan-customize-footer { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-top: 1px solid #e5eee8; background: #fbfdfb; }
+        .challan-customize-status { flex: 1; color: #16765b; font-size: .82rem; }
+        @media(max-width:600px){.challan-customize-backdrop{padding:8px}.challan-customize-heading,.challan-customize-body{padding:16px}.challan-customize-grid{grid-template-columns:1fr}.challan-custom-field{grid-template-columns:1fr 1fr}.challan-custom-field .btn{grid-column:1/-1}.challan-customize-footer{flex-wrap:wrap;padding:12px 16px}.challan-customize-status{order:3;flex-basis:100%}}
     </style>
     <link rel="stylesheet" href="school-theme.css?v=20261002-dashboard-cards-125">
     <script src="school-branding.js?v=20260924"></script>
@@ -1371,7 +1463,43 @@
                     <h1>Fee Challan Generator</h1>
                     <p style="color: var(--text-secondary); margin-top: 0.3rem;">Enter challan details and print when ready.</p>
                 </div>
+                <button type="button" class="btn btn-outline challan-customize-open" id="challanCustomizeOpen">Challan Settings</button>
             </header>
+
+            <div class="challan-customize-backdrop" id="challanCustomizeBackdrop" hidden>
+                <section class="challan-customize-dialog" role="dialog" aria-modal="true" aria-labelledby="challanCustomizeTitle">
+                    <header class="challan-customize-heading">
+                        <div><h2 id="challanCustomizeTitle">Customize printed challan</h2><p>Change printed labels, show or hide fields, and add your own fields.</p></div>
+                        <button type="button" class="challan-customize-close" id="challanCustomizeClose" aria-label="Close settings">×</button>
+                    </header>
+                    <div class="challan-customize-body">
+                        <div class="challan-customize-grid">
+                            <label>School name<input id="customSchoolName" type="text" maxlength="100"></label>
+                            <label>School address<input id="customSchoolAddress" type="text" maxlength="160"></label>
+                            <label>Challan heading<input id="customChallanTitle" type="text" maxlength="60"></label>
+                            <label>School tagline<input id="customChallanTagline" type="text" maxlength="80"></label>
+                            <label>Payment account label<input id="customAccountLabel" type="text" maxlength="50"></label>
+                            <label>Payment account number / text<input id="customAccountValue" type="text" maxlength="80"></label>
+                            <label>Fee table heading<input id="customFeeParticulars" type="text" maxlength="50"></label>
+                            <label>Amount heading<input id="customFeeAmount" type="text" maxlength="50"></label>
+                            <label>Total label<input id="customTotalLabel" type="text" maxlength="50"></label>
+                            <label>Date signature label<input id="customDateLabel" type="text" maxlength="40"></label>
+                            <label>Received signature label<input id="customReceivedLabel" type="text" maxlength="40"></label>
+                            <label>Signature label<input id="customSignatureLabel" type="text" maxlength="40"></label>
+                        </div>
+                        <h3>Printed fields</h3>
+                        <p class="challan-customize-hint">Rename a field or turn it off to remove it from printed copies.</p>
+                        <div class="challan-customize-fields" id="challanCustomizeFields"></div>
+                        <div class="challan-customize-custom-head"><h3>Extra fields</h3><button type="button" class="btn btn-outline" id="challanAddCustomField">+ Add field</button></div>
+                        <div class="challan-customize-fields" id="challanCustomFields"></div>
+                    </div>
+                    <footer class="challan-customize-footer">
+                        <button type="button" class="btn btn-outline" id="challanCustomizeReset">Reset defaults</button>
+                        <span class="challan-customize-status" id="challanCustomizeStatus" role="status"></span>
+                        <button type="button" class="btn btn-primary" id="challanCustomizeSave">Save settings</button>
+                    </footer>
+                </section>
+            </div>
 
             <section class="challan-shell">
                 <div class="challan-layout">
@@ -3679,7 +3807,217 @@
             `;
         }
 
+        const CHALLAN_PRINT_SETTINGS_KEY = 'greenLandChallanPrintLayoutV1';
+        const CHALLAN_PRINT_DEFAULTS = {
+            schoolName: '',
+            schoolAddress: '',
+            title: 'Fee Challan',
+            tagline: 'Green Land · Jand',
+            accountLabel: 'Account No: Easy Paisa',
+            accountValue: '03005203469',
+            labels: {
+                sid: 'SID', studentName: 'Student Name', studentId: 'Student ID', classSection: 'Class',
+                fatherName: 'Father Name', fatherMobile: 'Father Mobile', challanMonth: 'Challan Month',
+                dueDate: 'Due Date', session: 'Session', challanNumber: 'Challan No.', feeMonth: 'Fee Month(s)'
+            },
+            visible: {
+                sid: true, studentName: true, studentId: true, classSection: true, fatherName: true,
+                fatherMobile: true, challanMonth: true, dueDate: true, session: true, challanNumber: true, feeMonth: true
+            },
+            feeParticularsLabel: 'Particulars',
+            feeAmountLabel: 'Amount (PKR)',
+            totalLabel: 'Total',
+            dateLabel: 'Date',
+            receivedLabel: 'Received',
+            signatureLabel: 'Signature',
+            customFields: []
+        };
+
+        function getChallanPrintCustomization() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(CHALLAN_PRINT_SETTINGS_KEY) || '{}');
+                return {
+                    ...CHALLAN_PRINT_DEFAULTS,
+                    ...saved,
+                    labels: { ...CHALLAN_PRINT_DEFAULTS.labels, ...(saved.labels || {}) },
+                    visible: { ...CHALLAN_PRINT_DEFAULTS.visible, ...(saved.visible || {}) },
+                    customFields: Array.isArray(saved.customFields) ? saved.customFields.filter(field => field && typeof field === 'object') : []
+                };
+            } catch (_) {
+                return { ...CHALLAN_PRINT_DEFAULTS, labels: { ...CHALLAN_PRINT_DEFAULTS.labels }, visible: { ...CHALLAN_PRINT_DEFAULTS.visible }, customFields: [] };
+            }
+        }
+
+        function saveChallanPrintCustomization(settings) {
+            try {
+                localStorage.setItem(CHALLAN_PRINT_SETTINGS_KEY, JSON.stringify(settings));
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        let challanCustomizeDraft = null;
+
+        function renderChallanCustomizeControls() {
+            const settings = challanCustomizeDraft || getChallanPrintCustomization();
+            const schoolName = document.getElementById('customSchoolName');
+            const schoolAddress = document.getElementById('customSchoolAddress');
+            const title = document.getElementById('customChallanTitle');
+            const tagline = document.getElementById('customChallanTagline');
+            const accountLabel = document.getElementById('customAccountLabel');
+            const accountValue = document.getElementById('customAccountValue');
+            const feeParticulars = document.getElementById('customFeeParticulars');
+            const feeAmount = document.getElementById('customFeeAmount');
+            const totalLabel = document.getElementById('customTotalLabel');
+            const dateLabel = document.getElementById('customDateLabel');
+            const receivedLabel = document.getElementById('customReceivedLabel');
+            const signatureLabel = document.getElementById('customSignatureLabel');
+            if (schoolName) schoolName.value = settings.schoolName || document.getElementById('schoolName')?.value || 'Green Land Model School Jand';
+            if (schoolAddress) schoolAddress.value = settings.schoolAddress || document.getElementById('schoolAddress')?.value || '';
+            if (title) title.value = settings.title;
+            if (tagline) tagline.value = settings.tagline;
+            if (accountLabel) accountLabel.value = settings.accountLabel;
+            if (accountValue) accountValue.value = settings.accountValue;
+            if (feeParticulars) feeParticulars.value = settings.feeParticularsLabel;
+            if (feeAmount) feeAmount.value = settings.feeAmountLabel;
+            if (totalLabel) totalLabel.value = settings.totalLabel;
+            if (dateLabel) dateLabel.value = settings.dateLabel;
+            if (receivedLabel) receivedLabel.value = settings.receivedLabel;
+            if (signatureLabel) signatureLabel.value = settings.signatureLabel;
+
+            const fieldsHost = document.getElementById('challanCustomizeFields');
+            if (fieldsHost) {
+                fieldsHost.replaceChildren();
+                Object.keys(CHALLAN_PRINT_DEFAULTS.labels).forEach(key => {
+                    const row = document.createElement('div');
+                    row.className = 'challan-customize-field-row';
+                    const input = document.createElement('input');
+                    input.className = 'challan-print-label-input';
+                    input.type = 'text';
+                    input.maxLength = 48;
+                    input.dataset.printLabel = key;
+                    input.value = settings.labels[key] || CHALLAN_PRINT_DEFAULTS.labels[key];
+                    input.setAttribute('aria-label', `${CHALLAN_PRINT_DEFAULTS.labels[key]} label`);
+                    const showLabel = document.createElement('label');
+                    showLabel.textContent = 'Show';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = settings.visible[key] !== false;
+                    checkbox.dataset.printVisible = key;
+                    showLabel.prepend(checkbox);
+                    row.append(input, showLabel);
+                    fieldsHost.append(row);
+                });
+            }
+
+            const customHost = document.getElementById('challanCustomFields');
+            if (customHost) {
+                customHost.replaceChildren();
+                settings.customFields.forEach((field, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'challan-custom-field';
+                    const label = document.createElement('label');
+                    label.textContent = 'Field label';
+                    const labelInput = document.createElement('input');
+                    labelInput.type = 'text';
+                    labelInput.maxLength = 48;
+                    labelInput.value = field.label || '';
+                    labelInput.dataset.customLabel = String(index);
+                    label.append(labelInput);
+                    const valueLabel = document.createElement('label');
+                    valueLabel.textContent = 'Printed value';
+                    const valueInput = document.createElement('input');
+                    valueInput.type = 'text';
+                    valueInput.maxLength = 100;
+                    valueInput.value = field.value || '';
+                    valueInput.dataset.customValue = String(index);
+                    valueLabel.append(valueInput);
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'btn btn-outline';
+                    remove.textContent = 'Delete';
+                    remove.dataset.removeCustomField = String(index);
+                    row.append(label, valueLabel, remove);
+                    customHost.append(row);
+                });
+            }
+        }
+
+        function initializeChallanCustomizer() {
+            const backdrop = document.getElementById('challanCustomizeBackdrop');
+            const openButton = document.getElementById('challanCustomizeOpen');
+            const closeButton = document.getElementById('challanCustomizeClose');
+            if (!backdrop || !openButton) return;
+            const close = () => { backdrop.hidden = true; openButton.focus(); };
+            openButton.addEventListener('click', () => {
+                challanCustomizeDraft = JSON.parse(JSON.stringify(getChallanPrintCustomization()));
+                renderChallanCustomizeControls();
+                backdrop.hidden = false;
+                closeButton?.focus();
+            });
+            closeButton?.addEventListener('click', close);
+            backdrop.addEventListener('click', event => { if (event.target === backdrop) close(); });
+            document.addEventListener('keydown', event => { if (event.key === 'Escape' && !backdrop.hidden) close(); });
+            document.getElementById('challanAddCustomField')?.addEventListener('click', () => {
+                challanCustomizeDraft.customFields.push({ label: '', value: '' });
+                renderChallanCustomizeControls();
+                document.querySelector('#challanCustomFields [data-custom-label]:last-of-type')?.focus();
+            });
+            document.getElementById('challanCustomFields')?.addEventListener('click', event => {
+                const remove = event.target.closest('[data-remove-custom-field]');
+                if (!remove) return;
+                challanCustomizeDraft.customFields.splice(Number(remove.dataset.removeCustomField), 1);
+                renderChallanCustomizeControls();
+            });
+            document.getElementById('challanCustomizeReset')?.addEventListener('click', () => {
+                localStorage.removeItem(CHALLAN_PRINT_SETTINGS_KEY);
+                challanCustomizeDraft = JSON.parse(JSON.stringify(CHALLAN_PRINT_DEFAULTS));
+                renderChallanCustomizeControls();
+                renderChallanPreview();
+                document.getElementById('challanCustomizeStatus').textContent = 'Default layout restored.';
+            });
+            document.getElementById('challanCustomizeSave')?.addEventListener('click', () => {
+                const settings = challanCustomizeDraft || getChallanPrintCustomization();
+                settings.schoolName = document.getElementById('customSchoolName').value.trim();
+                settings.schoolAddress = document.getElementById('customSchoolAddress').value.trim();
+                settings.title = document.getElementById('customChallanTitle').value.trim() || CHALLAN_PRINT_DEFAULTS.title;
+                settings.tagline = document.getElementById('customChallanTagline').value.trim();
+                settings.accountLabel = document.getElementById('customAccountLabel').value.trim();
+                settings.accountValue = document.getElementById('customAccountValue').value.trim();
+                settings.feeParticularsLabel = document.getElementById('customFeeParticulars').value.trim() || CHALLAN_PRINT_DEFAULTS.feeParticularsLabel;
+                settings.feeAmountLabel = document.getElementById('customFeeAmount').value.trim() || CHALLAN_PRINT_DEFAULTS.feeAmountLabel;
+                settings.totalLabel = document.getElementById('customTotalLabel').value.trim() || CHALLAN_PRINT_DEFAULTS.totalLabel;
+                settings.dateLabel = document.getElementById('customDateLabel').value.trim() || CHALLAN_PRINT_DEFAULTS.dateLabel;
+                settings.receivedLabel = document.getElementById('customReceivedLabel').value.trim() || CHALLAN_PRINT_DEFAULTS.receivedLabel;
+                settings.signatureLabel = document.getElementById('customSignatureLabel').value.trim() || CHALLAN_PRINT_DEFAULTS.signatureLabel;
+                document.querySelectorAll('[data-print-label]').forEach(input => { settings.labels[input.dataset.printLabel] = input.value.trim() || CHALLAN_PRINT_DEFAULTS.labels[input.dataset.printLabel]; });
+                document.querySelectorAll('[data-print-visible]').forEach(input => { settings.visible[input.dataset.printVisible] = input.checked; });
+                document.querySelectorAll('[data-custom-label]').forEach(input => { settings.customFields[Number(input.dataset.customLabel)].label = input.value.trim(); });
+                document.querySelectorAll('[data-custom-value]').forEach(input => { settings.customFields[Number(input.dataset.customValue)].value = input.value.trim(); });
+                settings.customFields = settings.customFields.filter(field => field.label);
+                const status = document.getElementById('challanCustomizeStatus');
+                if (!saveChallanPrintCustomization(settings)) {
+                    status.textContent = 'Could not save in this browser. Check browser storage settings.';
+                    return;
+                }
+                challanCustomizeDraft = JSON.parse(JSON.stringify(settings));
+                status.textContent = 'Saved. Challan preview updated.';
+                renderChallanPreview();
+                window.setTimeout(() => { if (status) status.textContent = ''; }, 3000);
+            });
+        }
+
+        function compactFieldMarkup(key, value, wide = false, settings = getChallanPrintCustomization()) {
+            if (settings.visible[key] === false) return '';
+            const label = settings.labels[key] || CHALLAN_PRINT_DEFAULTS.labels[key] || key;
+            return `<div class="compact-field${wide ? ' compact-field-wide' : ''}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
+        }
+
+        initializeChallanCustomizer();
+
         function buildCompactPrintMarkup(data, copyLabel, qrState = {}) {
+            const customization = getChallanPrintCustomization();
             const qrStatus = qrState?.status || challanQrState?.status || '';
             const qrSvg = qrState?.qrSvg || '';
             const qrImageUrl = qrState?.qrImageUrl || challanQrState?.qrImageUrl || '';
@@ -3693,7 +4031,7 @@
                 ...(!terminated && data.discountAmount > 0
                     ? [`<tr><td>Discount</td><td>-${formatCurrency(data.discountAmount)}</td></tr>`]
                     : []),
-                `<tr class="compact-total-row"><td>${terminated ? 'Total' : (data.remainingDue > 0 ? 'Total Due' : 'Total')}</td><td>${formatCurrency(terminated ? 0 : data.totalDue)}</td></tr>`,
+                `<tr class="compact-total-row"><td>${terminated ? escapeHtml(customization.totalLabel) : (data.remainingDue > 0 ? 'Total Due' : escapeHtml(customization.totalLabel))}</td><td>${formatCurrency(terminated ? 0 : data.totalDue)}</td></tr>`,
                 ...(!terminated && data.remainingDue > 0
                     ? [`<tr><td>Remaining Due</td><td>${formatCurrency(data.remainingDue)}</td></tr>`]
                     : [])
@@ -3704,30 +4042,35 @@
                     <div class="challan-paper compact-challan-paper">
                         <div class="compact-copy-label">${escapeHtml(copyLabel)}</div>
                         <div class="compact-school-header">
-                            <img src="images/logo.jpeg" alt="School logo">
-                            <strong>${escapeHtml(data.schoolName)}</strong>
+                            <img src="images/logo.jpeg" alt="Green Land Model School Jand logo">
+                            <div class="compact-school-header-copy">
+                                <strong>${escapeHtml(customization.schoolName || data.schoolName || 'Green Land Model School Jand')}</strong>
+                                ${customization.tagline ? `<small>${escapeHtml(customization.tagline)}</small>` : ''}
+                            </div>
                         </div>
-                        <div class="compact-school-address">${escapeHtml(data.schoolAddress)}</div>
-                        <div class="compact-contact-line">Account No: Easy Paisa 03005203469</div>
+                        <div class="compact-document-title">${escapeHtml(customization.title || CHALLAN_PRINT_DEFAULTS.title)}</div>
+                        <div class="compact-school-address">${escapeHtml(customization.schoolAddress || data.schoolAddress)}</div>
+                        ${customization.accountLabel || customization.accountValue ? `<div class="compact-contact-line">${escapeHtml(customization.accountLabel)} ${escapeHtml(customization.accountValue)}</div>` : ''}
                         <div class="compact-note">${escapeHtml(data.urduNote || data.notes)}</div>
                         ${terminated ? '<div class="compact-terminated">STUDENT LEFT SCHOOL (TERMINATED)</div>' : ''}
 
                         <div class="compact-info-grid">
-                            <div class="compact-field"><span>SID</span><strong>${escapeHtml(data.sid)}</strong></div>
-                            <div class="compact-field"><span>Student Name</span><strong>${escapeHtml(data.studentName)}</strong></div>
-                            <div class="compact-field"><span>Student ID</span><strong>${escapeHtml(data.sid)}</strong></div>
-                            <div class="compact-field"><span>Class</span><strong>${escapeHtml(data.classSection)}</strong></div>
-                            <div class="compact-field"><span>Father Name</span><strong>${escapeHtml(data.fatherName)}</strong></div>
-                            <div class="compact-field"><span>Father Mobile</span><strong>${escapeHtml(data.fatherMobile)}</strong></div>
-                            <div class="compact-field"><span>Challan Month</span><strong>${escapeHtml(data.challanMonth)}</strong></div>
-                            <div class="compact-field"><span>Due Date</span><strong>${escapeHtml(data.dueDate)}</strong></div>
-                            <div class="compact-field"><span>Session</span><strong>${escapeHtml(data.session)}</strong></div>
-                            <div class="compact-field"><span>Challan No.</span><strong>${escapeHtml(data.challanNumber)}</strong></div>
-                            <div class="compact-field compact-field-wide"><span>Fee Month(s)</span><strong>${escapeHtml(data.feeMonth)}</strong></div>
+                            ${compactFieldMarkup('sid', data.sid, false, customization)}
+                            ${compactFieldMarkup('studentName', data.studentName, false, customization)}
+                            ${compactFieldMarkup('studentId', data.sid, false, customization)}
+                            ${compactFieldMarkup('classSection', data.classSection, false, customization)}
+                            ${compactFieldMarkup('fatherName', data.fatherName, false, customization)}
+                            ${compactFieldMarkup('fatherMobile', data.fatherMobile, false, customization)}
+                            ${compactFieldMarkup('challanMonth', data.challanMonth, false, customization)}
+                            ${compactFieldMarkup('dueDate', data.dueDate, false, customization)}
+                            ${compactFieldMarkup('session', data.session, false, customization)}
+                            ${compactFieldMarkup('challanNumber', data.challanNumber, false, customization)}
+                            ${compactFieldMarkup('feeMonth', data.feeMonth, true, customization)}
+                            ${customization.customFields.map(field => field.label ? `<div class="compact-field"><span>${escapeHtml(field.label)}</span><strong>${escapeHtml(field.value || '')}</strong></div>` : '').join('')}
                         </div>
 
                         <table class="compact-fee-table">
-                            <thead><tr><th>Particulars</th><th>Amount (PKR)</th></tr></thead>
+                            <thead><tr><th>${escapeHtml(customization.feeParticularsLabel)}</th><th>${escapeHtml(customization.feeAmountLabel)}</th></tr></thead>
                             <tbody>${amountRows}</tbody>
                         </table>
 
@@ -3743,9 +4086,9 @@
                         </div>
 
                         <div class="compact-signatures">
-                            <span>Date: __________</span>
-                            <span>Received: __________</span>
-                            <span>Signature: __________</span>
+                            <span>${escapeHtml(customization.dateLabel)}: __________</span>
+                            <span>${escapeHtml(customization.receivedLabel)}: __________</span>
+                            <span>${escapeHtml(customization.signatureLabel)}: __________</span>
                         </div>
                     </div>
                 </section>
